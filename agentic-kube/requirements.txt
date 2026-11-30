@@ -1,0 +1,28 @@
+﻿--extra-index-url https://download.pytorch.org/whl/cpu
+
+# 1. Deep Learning & Graph Neural Networks
+torch==2.2.2+cpu
+torch-geometric>=2.3.0
+
+# 2. Multi-Agent Reinforcement Learning
+ray[rllib]==2.7.0
+cloudpickle>=2.2.1,<3.0.0
+pettingzoo>=1.24.0
+dm-tree==0.1.8
+gymnasium>=0.28.1,<0.29.0
+
+# 3. Web Server & Kubernetes Extender API
+fastapi>=0.103.1
+uvicorn[standard]>=0.23.2
+pydantic>=1.10.8,<2.0.0
+
+# 4. Data Structures, Serialisation & Mathematics
+numpy>=1.24.0,<2.0.0
+protobuf>=3.20.3,<4.0.0
+lz4>=4.3.2
+tensorboardX>=2.6.2
+pyarrow>=12.0.0
+pandas>=2.0.0
+scikit-image>=0.21.0
+pymoo>=0.6.0
+setuptools<70.0.0,>=65.5.1

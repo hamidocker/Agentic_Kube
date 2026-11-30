@@ -1,0 +1,72 @@
+# 1. Service Account for the Custom Scheduler
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: agentic-kube-scheduler-sa
+  namespace: kube-system
+---
+# 2. RBAC Binding for Core Scheduler Permissions
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: agentic-kube-scheduler-binding
+subjects:
+- kind: ServiceAccount
+  name: agentic-kube-scheduler-sa
+  namespace: kube-system
+roleRef:
+  kind: ClusterRole
+  name: system:kube-scheduler
+  apiGroup: rbac.authorization.k8s.io
+---
+# 3. RBAC Binding for Volume Scheduling Permissions
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: agentic-kube-scheduler-volume-binding
+subjects:
+- kind: ServiceAccount
+  name: agentic-kube-scheduler-sa
+  namespace: kube-system
+roleRef:
+  kind: ClusterRole
+  name: system:volume-scheduler
+  apiGroup: rbac.authorization.k8s.io
+---
+# 4. The Secondary Scheduler Deployment
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    component: scheduler
+    tier: control-plane
+  name: agentic-kube-scheduler
+  namespace: kube-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      component: scheduler
+      tier: control-plane
+  template:
+    metadata:
+      labels:
+        component: scheduler
+        tier: control-plane
+    spec:
+      serviceAccountName: agentic-kube-scheduler-sa
+      containers:
+      - command:
+        - /usr/local/bin/kube-scheduler
+        - --config=/etc/kubernetes/scheduler-config.yaml
+        - --leader-elect=false # Set to false as we are only running one replica
+        - --v=2 # Set log level for debugging
+        image: registry.k8s.io/kube-scheduler:v1.36.2
+        name: kube-scheduler
+        volumeMounts:
+        - name: scheduler-config-vol
+          mountPath: /etc/kubernetes
+      volumes:
+      - name: scheduler-config-vol
+        configMap:
+          name: scheduler-config

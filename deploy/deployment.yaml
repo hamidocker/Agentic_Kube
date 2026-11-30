@@ -1,0 +1,65 @@
+# 1. Deploy the FastAPI Extender Application
+# 1. Deploy the FastAPI Extender Application
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: agentic-kube-extender
+  namespace: kube-system
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: agentic-kube-extender
+  template:
+    metadata:
+      labels:
+        app: agentic-kube-extender
+    spec:
+      containers:
+      - name: extender
+        image: us-central1-docker.pkg.dev/project-4dcd5d3f-58ef-4707-a20/agentic-kube-repo/extender:v10
+        ports:
+        - containerPort: 8000
+        # NEW: Mount the shared memory volume into the container
+        volumeMounts:
+        - mountPath: /dev/shm
+          name: dshm
+      # NEW: Define a memory-backed empty directory for Ray
+      volumes:
+      - name: dshm
+        emptyDir:
+          medium: Memory
+---
+# 2. Expose the Extender internally
+apiVersion: v1
+kind: Service
+metadata:
+  name: agentic-kube-extender
+  namespace: kube-system
+spec:
+  selector:
+    app: agentic-kube-extender
+  ports:
+  - protocol: TCP
+    port: 8000
+    targetPort: 8000
+---
+# 3. K8s 1.36 Scheduler Configuration Map
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: scheduler-config
+  namespace: kube-system
+data:
+  scheduler-config.yaml: |
+    apiVersion: kubescheduler.config.k8s.io/v1
+    kind: KubeSchedulerConfiguration
+    extenders:
+      - urlPrefix: "http://agentic-kube-extender.kube-system.svc.cluster.local:8000"
+        filterVerb: "" 
+        prioritizeVerb: "prioritize"
+        weight: 10
+        enableHTTPS: false
+        nodeCacheCapable: false
+    profiles:
+      - schedulerName: agentic-kube-scheduler
